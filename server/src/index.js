@@ -1,4 +1,5 @@
 require("dotenv").config();
+const http = require("http");
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -7,7 +8,10 @@ const connectDB = require("./config/db");
 const authRoutes = require("./routes/auth");
 const adminRoutes = require("./routes/admin");
 const matchRoutes = require("./routes/matches");
+const predictionRoutes = require("./routes/predictions");
 const { Match } = require("./models/Match");
+const { attachWebSocketHub } = require("./services/wsHub");
+const { startDemoSimulator } = require("./services/simulator");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -36,6 +40,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/matches", matchRoutes);
+app.use("/api/matches", predictionRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Not found" });
@@ -59,7 +64,10 @@ async function ensureDemoMatch() {
 
 connectDB().then(async () => {
   await ensureDemoMatch();
-  app.listen(PORT, () => {
+  const server = http.createServer(app);
+  attachWebSocketHub(server);
+  server.listen(PORT, () => {
     console.log(`Server listening on http://localhost:${PORT}`);
+    startDemoSimulator(2500);
   });
 });

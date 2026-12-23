@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import AuthForm from "./components/AuthForm.jsx";
 import AdminManagement from "./components/AdminManagement.jsx";
+import MatchCentre from "./components/MatchCentre.jsx";
 import { apiRequest } from "./api/client.js";
 
 const TOKEN_KEY = "krikbuzz_token";
@@ -10,6 +11,7 @@ export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || "");
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(Boolean(token));
+  const [adminTab, setAdminTab] = useState(isAdminHost ? "admin" : "match");
 
   useEffect(() => {
     if (!token) {
@@ -92,8 +94,36 @@ export default function App() {
               Signed in as <strong>{user.email}</strong> ({user.role}).
             </p>
           </section>
-          {user.role === "admin" && (
-            <AdminManagement token={token} currentUserId={user.id} />
+          {user.role === "admin" ? (
+            <>
+              <div className="tabs" role="tablist" aria-label="Admin navigation">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={adminTab === "match"}
+                  className="tab-btn"
+                  onClick={() => setAdminTab("match")}
+                >
+                  Live Match
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={adminTab === "admin"}
+                  className="tab-btn"
+                  onClick={() => setAdminTab("admin")}
+                >
+                  Admin Management
+                </button>
+              </div>
+              {adminTab === "admin" ? (
+                <AdminManagement token={token} currentUserId={user.id} />
+              ) : (
+                <MatchCentre token={token} />
+              )}
+            </>
+          ) : (
+            <MatchCentre token={token} />
           )}
         </>
       )}

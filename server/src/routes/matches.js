@@ -1,6 +1,8 @@
 const { Router } = require("express");
 const { Match } = require("../models/Match");
 const { Ball } = require("../models/Ball");
+const { requireAuth, requireAdmin } = require("../middleware/auth");
+const { generateNextBall } = require("../services/simulator");
 
 const router = Router();
 
@@ -36,6 +38,21 @@ router.get("/:id/balls", async (req, res) => {
     return res.json({ balls });
   } catch (err) {
     console.error("Get balls error:", err.message);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// POST /api/matches/:id/simulate (admin only)
+router.post("/:id/simulate", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const ball = await generateNextBall(id);
+    if (!ball) {
+      return res.status(404).json({ error: "Match not found" });
+    }
+    return res.status(201).json({ ball });
+  } catch (err) {
+    console.error("Simulate error:", err.message);
     return res.status(500).json({ error: "Internal server error" });
   }
 });

@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { WebSocket } = require("ws");
 
 const BASE_URL = process.env.TEST_BASE_URL || "http://localhost:5000";
 
@@ -71,4 +72,68 @@ test("M2: GET /api/matches and GET /api/matches/demo/balls?since=0", async () =>
   const ballsRes = await request("/api/matches/demo/balls?since=0");
   assert.equal(ballsRes.status, 200);
   assert.ok(Array.isArray(ballsRes.data.balls));
+});
+
+test("M3 & M4: fan blocked from /simulate (403), predictions & leaderboard work, WS streams balls", async () => {
+  const uniqueEmail = `pred_${Date.now()}@krikbuzz.test`;
+  const signup = await request("/api/auth/signup", {
+    method: "POST",
+    body: { email: uniqueEmail, password: "Password@123", name: "Predictor" },
+  });
+  assert.equal(signup.status, 201);
+  const token = signup.data.token;
+
+  // Fan cannot call /simulate
+  const simRes = await request("/api/matches/demo/simulate", {
+    method: "POST",
+    token,
+  });
+  assert.equal(simRes.status, 403);
+
+  // Predict a future over (over 99)
+  const pred1 = await request("/api/matches/demo/predictions", {
+    method: "POST",
+    token,
+    body: { innings: 1, over: 99, bucket: "6-10" },
+  });
+  assert.equal(pred1.status, 201);
+
+  // Duplicate prediction for same over -> 409
+  const predDup = await request("/api/matches/demo/predictions", {
+    method: "POST",
+    token,
+    body: { innings: 1, over: 99, bucket: "11+" },
+  });
+  assert.equal(predDup.status, 409);
+
+  // Leaderboard returns 200
+  const lb = await request("/api/matches/demo/leaderboard");
+  assert.equal(lb.status, 200);
+  assert.ok(Array.isArray(lb.data.leaderboard));
+
+  // WebSocket connects and receives a ball message
+  const wsUrl = BASE_URL.replace(/^http/, "ws") + "/ws?matchId=demo&since=0";
+  const msg = await new Promise((resolve, reject) => {
+    const ws = new WebSocket(wsUrl);
+    const timer = setTimeout(() => {
+      ws.close();
+      reject(new Error("Timed out waiting for WS ball"));
+    }, 5000);
+
+    ws.on("message", (raw) => {
+      const parsed = JSON.parse(raw.toString());
+      if (parsed.type === "ball") {
+        clearTimeout(timer);
+        ws.close();
+        resolve(parsed);
+      }
+    });
+    ws.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+
+  assert.equal(msg.type, "ball");
+  assert.equal(typeof msg.seq, "number");
 });
