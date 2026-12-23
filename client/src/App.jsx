@@ -8,7 +8,9 @@ const TOKEN_KEY = "krikbuzz_token";
 
 export default function App() {
   const isAdminHost = window.location.hostname.startsWith("admin.");
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || "");
+  const [token, setToken] = useState(
+    () => localStorage.getItem(TOKEN_KEY) || "",
+  );
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(Boolean(token));
   const [adminTab, setAdminTab] = useState(isAdminHost ? "admin" : "match");
@@ -96,7 +98,11 @@ export default function App() {
           </section>
           {user.role === "admin" ? (
             <>
-              <div className="tabs" role="tablist" aria-label="Admin navigation">
+              <div
+                className="tabs"
+                role="tablist"
+                aria-label="Admin navigation"
+              >
                 <button
                   type="button"
                   role="tab"
