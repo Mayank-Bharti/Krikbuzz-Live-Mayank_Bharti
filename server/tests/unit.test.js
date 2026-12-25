@@ -6,6 +6,7 @@ const {
   applyBallToScoreboard,
 } = require("../src/utils/scoreboard");
 const { hashPassword, verifyPassword } = require("../src/utils/password");
+const { moderateChatText, generateBallCommentary } = require("../src/services/ai");
 
 test("Unit: formatOvers counts legal balls only", () => {
   assert.equal(formatOvers(0), "0.0");
@@ -40,4 +41,26 @@ test("Unit: Argon2id hashPassword & verifyPassword with pepper", async () => {
   assert.ok(hash.startsWith("$argon2id$"));
   assert.equal(await verifyPassword(hash, "MySecret@123"), true);
   assert.equal(await verifyPassword(hash, "WrongPassword"), false);
+});
+
+test("Unit: moderateChatText blocks profanity", async () => {
+  const res = await moderateChatText("you are an asshole");
+  assert.equal(res.allowed, false);
+});
+
+test("Unit: generateBallCommentary produces data-driven line", async () => {
+  const prevKey = process.env.GROQ_API_KEY;
+  delete process.env.GROQ_API_KEY;
+  const line = await generateBallCommentary({
+    over: 1,
+    ballInOver: 2,
+    batter: "V. Kohli",
+    bowler: "M. Starc",
+    runs: 6,
+    isWicket: false,
+    extraType: null,
+  });
+  if (prevKey) process.env.GROQ_API_KEY = prevKey;
+  assert.ok(line.includes("V. Kohli"));
+  assert.ok(line.includes("M. Starc"));
 });

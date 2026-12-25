@@ -3,6 +3,7 @@ const { Ball } = require("../models/Ball");
 const { Prediction } = require("../models/Prediction");
 const { applyBallToScoreboard } = require("../utils/scoreboard");
 const { broadcastToMatch } = require("./wsHub");
+const { generateBallCommentary } = require("./ai");
 
 const BATTERS = ["R. Sharma", "V. Kohli", "S. Gill", "S. Yadav", "H. Pandya", "R. Jadeja"];
 const BOWLERS = ["M. Starc", "P. Cummins", "J. Hazlewood", "A. Zampa", "M. Marsh"];
@@ -113,6 +114,22 @@ async function generateNextBall(matchId = "demo") {
   };
 
   broadcastToMatch(matchId, ballPayload);
+
+  // Non-blocking async AI commentary
+  generateBallCommentary(ballDoc)
+    .then(async (commentary) => {
+      if (!commentary) return;
+      await Ball.updateOne({ _id: ballDoc._id }, { $set: { commentary } });
+      broadcastToMatch(matchId, {
+        type: "commentary",
+        seq: nextSeq,
+        commentary,
+      });
+    })
+    .catch((err) => {
+      console.error("Async commentary error:", err.message);
+    });
+
   return ballPayload;
 }
 

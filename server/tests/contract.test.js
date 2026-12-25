@@ -137,3 +137,46 @@ test("M3 & M4: fan blocked from /simulate (403), predictions & leaderboard work,
   assert.equal(msg.type, "ball");
   assert.equal(typeof msg.seq, "number");
 });
+
+test("M5 & M6: fan chat moderation (422), rate limit (429), and Ask the Match", async () => {
+  const uniqueEmail = `chat_${Date.now()}@krikbuzz.test`;
+  const signup = await request("/api/auth/signup", {
+    method: "POST",
+    body: { email: uniqueEmail, password: "Password@123", name: "Chatter" },
+  });
+  assert.equal(signup.status, 201);
+  const token = signup.data.token;
+
+  // Abusive chat -> 422
+  const badChat = await request("/api/matches/demo/chat", {
+    method: "POST",
+    token,
+    body: { text: "you are an asshole" },
+  });
+  assert.equal(badChat.status, 422);
+
+  // 4 more valid chats succeed (total 5 requests in 10s), 6th within 10s -> 429
+  for (let i = 1; i <= 4; i++) {
+    const okChat = await request("/api/matches/demo/chat", {
+      method: "POST",
+      token,
+      body: { text: `Go team! message ${i}` },
+    });
+    assert.equal(okChat.status, 201);
+  }
+  const limitedChat = await request("/api/matches/demo/chat", {
+    method: "POST",
+    token,
+    body: { text: "6th message" },
+  });
+  assert.equal(limitedChat.status, 429);
+
+  // Ask the Match -> 200 { answer }
+  const askRes = await request("/api/matches/demo/ask", {
+    method: "POST",
+    body: { question: "What is the current score?" },
+  });
+  assert.equal(askRes.status, 200);
+  assert.equal(typeof askRes.data.answer, "string");
+  assert.ok(askRes.data.answer.length > 0);
+});

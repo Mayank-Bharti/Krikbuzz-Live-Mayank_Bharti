@@ -9,6 +9,8 @@ const authRoutes = require("./routes/auth");
 const adminRoutes = require("./routes/admin");
 const matchRoutes = require("./routes/matches");
 const predictionRoutes = require("./routes/predictions");
+const chatRoutes = require("./routes/chat");
+const askRoutes = require("./routes/ask");
 const { Match } = require("./models/Match");
 const { attachWebSocketHub } = require("./services/wsHub");
 const { startDemoSimulator } = require("./services/simulator");
@@ -41,6 +43,8 @@ app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/matches", matchRoutes);
 app.use("/api/matches", predictionRoutes);
+app.use("/api/matches", chatRoutes);
+app.use("/api/matches", askRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Not found" });
