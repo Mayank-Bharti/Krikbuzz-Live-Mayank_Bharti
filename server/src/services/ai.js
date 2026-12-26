@@ -9,7 +9,9 @@ async function getGroqModel(apiKey) {
   });
   if (!res.ok) throw new Error(`Groq models error: ${res.status}`);
   const data = await res.json();
-  const ids = (data.data || []).map((m) => m.id);
+  const ids = (data.data || [])
+    .map((m) => m.id)
+    .filter((id) => !/(guard|whisper|tts|safeguard)/i.test(id));
   cachedModel =
     ids.find((id) => /llama-3\.1-8b|llama-3\.3-70b|llama3|gemma2|mixtral/i.test(id)) ||
     ids[0];

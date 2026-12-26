@@ -59,8 +59,11 @@ export default function MatchCentre({ token }) {
     function connect() {
       if (unmounted) return;
       setWsStatus("connecting");
-      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${proto}//${window.location.host}/ws?matchId=demo&since=${lastSeqRef.current}`;
+      const apiBase = import.meta.env.VITE_API_URL;
+      const wsBase = apiBase
+        ? apiBase.replace(/^http/, "ws").replace(/\/$/, "")
+        : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
+      const wsUrl = `${wsBase}/ws?matchId=demo&since=${lastSeqRef.current}`;
       ws = new WebSocket(wsUrl);
 
       ws.onopen = () => setWsStatus("live");
