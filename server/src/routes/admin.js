@@ -2,6 +2,12 @@ const { Router } = require("express");
 const { User } = require("../models/User");
 const { hashPassword } = require("../utils/password");
 const { requireAuth, requireAdmin } = require("../middleware/auth");
+const { getHubHealth } = require("../services/wsHub");
+const {
+  startDemoSimulator,
+  stopDemoSimulator,
+  getSimulatorState,
+} = require("../services/simulator");
 
 const router = Router();
 
@@ -74,6 +80,27 @@ router.delete("/admins/:id", async (req, res) => {
     console.error("Delete admin error:", err.message);
     return res.status(500).json({ error: "Internal server error" });
   }
+});
+
+// GET /api/admin/health
+router.get("/health", (_req, res) => {
+  return res.json({
+    ...getHubHealth("demo"),
+    ...getSimulatorState(),
+  });
+});
+
+// POST /api/admin/simulator
+router.post("/simulator", (req, res) => {
+  const { action, intervalMs } = req.body ?? {};
+  const state = getSimulatorState();
+  if (action === "toggle") {
+    if (state.running) stopDemoSimulator();
+    else startDemoSimulator(state.intervalMs);
+  } else if (action === "speed" && (intervalMs === 3000 || intervalMs === 1500)) {
+    startDemoSimulator(intervalMs);
+  }
+  return res.json(getSimulatorState());
 });
 
 module.exports = router;

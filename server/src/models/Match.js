@@ -5,6 +5,7 @@ const scoreboardSchema = new mongoose.Schema(
     runs: { type: Number, default: 0 },
     wickets: { type: Number, default: 0 },
     legalBalls: { type: Number, default: 0 },
+    extras: { type: Number, default: 0 },
     overs: { type: String, default: "0.0" },
     runRate: { type: Number, default: 0 },
   },
@@ -32,6 +33,7 @@ const matchSchema = new mongoose.Schema(
       default: "live",
     },
     currentInnings: { type: Number, default: 1 },
+    target: { type: Number, default: null },
     lastSeq: { type: Number, default: 0 },
     scoreboard: {
       type: scoreboardSchema,

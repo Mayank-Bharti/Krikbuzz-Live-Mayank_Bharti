@@ -140,4 +140,11 @@ function attachWebSocketHub(httpServer) {
   return wss;
 }
 
-module.exports = { attachWebSocketHub, broadcastToMatch };
+function getHubHealth(matchId = "demo") {
+  return {
+    wsClients: matchRooms.get(matchId)?.size || 0,
+    redisOk: redisReady,
+  };
+}
+
+module.exports = { attachWebSocketHub, broadcastToMatch, getHubHealth };

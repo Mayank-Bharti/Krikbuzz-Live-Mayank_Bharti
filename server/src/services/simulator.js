@@ -56,7 +56,7 @@ function generateDeliveryOutcome() {
   };
 }
 
-async function generateNextBall(matchId = "demo") {
+async function generateNextBall(matchId = "demo", { forceWicket = false } = {}) {
   let match = await Match.findOne({ matchId });
   if (!match) return null;
 
@@ -83,17 +83,21 @@ async function generateNextBall(matchId = "demo") {
       })
       .catch((err) => console.error("Innings summary error:", err.message));
 
+    match.target = finishedInnings === 1 ? (match.scoreboard.runs || 0) + 1 : null;
     match.scoreboard = {
       runs: 0,
       wickets: 0,
       legalBalls: 0,
+      extras: 0,
       overs: "0.0",
       runRate: 0,
     };
     match.currentInnings = match.currentInnings === 1 ? 2 : 1;
   }
 
-  const outcome = generateDeliveryOutcome();
+  const outcome = forceWicket
+    ? { runs: 0, isExtra: false, extraType: null, isWicket: true }
+    : generateDeliveryOutcome();
   const nextSeq = match.lastSeq + 1;
   const currentLegal = match.scoreboard.legalBalls;
   const over = Math.floor(currentLegal / 6);
@@ -128,6 +132,7 @@ async function generateNextBall(matchId = "demo") {
   const ballPayload = {
     type: "ball",
     ...ballDoc.toObject(),
+    target: match.target,
     scoreboard: match.scoreboard,
   };
 
@@ -152,16 +157,34 @@ async function generateNextBall(matchId = "demo") {
 }
 
 let demoTimer = null;
+let demoIntervalMs = 2500;
 
-function startDemoSimulator(intervalMs = 2500) {
-  if (demoTimer) return demoTimer;
+function startDemoSimulator(intervalMs = demoIntervalMs) {
+  demoIntervalMs = intervalMs;
+  if (demoTimer) clearInterval(demoTimer);
   demoTimer = setInterval(() => {
     generateNextBall("demo").catch((err) => {
       console.error("Demo simulator error:", err.message);
     });
-  }, intervalMs);
-  console.log(`Demo ball simulator started (every ${intervalMs}ms)`);
+  }, demoIntervalMs);
+  console.log(`Demo ball simulator started (every ${demoIntervalMs}ms)`);
   return demoTimer;
 }
 
-module.exports = { generateNextBall, startDemoSimulator };
+function stopDemoSimulator() {
+  if (demoTimer) {
+    clearInterval(demoTimer);
+    demoTimer = null;
+  }
+}
+
+function getSimulatorState() {
+  return { running: Boolean(demoTimer), intervalMs: demoIntervalMs };
+}
+
+module.exports = {
+  generateNextBall,
+  startDemoSimulator,
+  stopDemoSimulator,
+  getSimulatorState,
+};

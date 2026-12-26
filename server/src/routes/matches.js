@@ -46,7 +46,8 @@ router.get("/:id/balls", async (req, res) => {
 router.post("/:id/simulate", requireAuth, requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const ball = await generateNextBall(id);
+    const { forceWicket } = req.body ?? {};
+    const ball = await generateNextBall(id, { forceWicket: Boolean(forceWicket) });
     if (!ball) {
       return res.status(404).json({ error: "Match not found" });
     }

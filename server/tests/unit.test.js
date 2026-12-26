@@ -26,17 +26,17 @@ test("Unit: computeRunRate handles 0 balls and rounds to 2 decimals", () => {
 });
 
 test("Unit: applyBallToScoreboard ignores extras in legalBalls", () => {
-  let sb = { runs: 0, wickets: 0, legalBalls: 0, overs: "0.0", runRate: 0 };
+  let sb = { runs: 0, wickets: 0, legalBalls: 0, extras: 0, overs: "0.0", runRate: 0 };
   sb = applyBallToScoreboard(sb, { runs: 4, isExtra: false, isWicket: false });
-  assert.deepEqual(sb, { runs: 4, wickets: 0, legalBalls: 1, overs: "0.1", runRate: 24 });
+  assert.deepEqual(sb, { runs: 4, wickets: 0, legalBalls: 1, extras: 0, overs: "0.1", runRate: 24 });
 
-  // Wide ball: +1 run, legalBalls stays 1
+  // Wide ball: +1 run, +1 extra, legalBalls stays 1
   sb = applyBallToScoreboard(sb, { runs: 1, isExtra: true, isWicket: false });
-  assert.deepEqual(sb, { runs: 5, wickets: 0, legalBalls: 1, overs: "0.1", runRate: 30 });
+  assert.deepEqual(sb, { runs: 5, wickets: 0, legalBalls: 1, extras: 1, overs: "0.1", runRate: 30 });
 
   // Wicket ball: +1 legalBall, +1 wicket
   sb = applyBallToScoreboard(sb, { runs: 0, isExtra: false, isWicket: true });
-  assert.deepEqual(sb, { runs: 5, wickets: 1, legalBalls: 2, overs: "0.2", runRate: 15 });
+  assert.deepEqual(sb, { runs: 5, wickets: 1, legalBalls: 2, extras: 1, overs: "0.2", runRate: 15 });
 });
 
 test("Unit: Argon2id hashPassword & verifyPassword with pepper", async () => {

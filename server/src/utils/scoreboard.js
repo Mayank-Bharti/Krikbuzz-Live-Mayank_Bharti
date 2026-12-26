@@ -16,11 +16,13 @@ function applyBallToScoreboard(scoreboard, ball) {
   const runs = (scoreboard.runs || 0) + (ball.runs || 0);
   const wickets = (scoreboard.wickets || 0) + (ball.isWicket ? 1 : 0);
   const legalBalls = (scoreboard.legalBalls || 0) + (ball.isExtra ? 0 : 1);
+  const extras = (scoreboard.extras || 0) + (ball.isExtra ? (ball.runs || 0) : 0);
 
   return {
     runs,
     wickets,
     legalBalls,
+    extras,
     overs: formatOvers(legalBalls),
     runRate: computeRunRate(runs, legalBalls),
   };
