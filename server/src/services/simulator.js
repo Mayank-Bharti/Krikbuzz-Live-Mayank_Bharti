@@ -3,7 +3,7 @@ const { Ball } = require("../models/Ball");
 const { Prediction } = require("../models/Prediction");
 const { applyBallToScoreboard } = require("../utils/scoreboard");
 const { broadcastToMatch } = require("./wsHub");
-const { generateBallCommentary } = require("./ai");
+const { generateBallCommentary, generateInningsSummary } = require("./ai");
 
 const BATTERS = ["R. Sharma", "V. Kohli", "S. Gill", "S. Yadav", "H. Pandya", "R. Jadeja"];
 const BOWLERS = ["M. Starc", "P. Cummins", "J. Hazlewood", "A. Zampa", "M. Marsh"];
@@ -65,6 +65,24 @@ async function generateNextBall(matchId = "demo") {
     matchId === "demo" &&
     (match.scoreboard.legalBalls >= 120 || match.scoreboard.wickets >= 10)
   ) {
+    const finishedInnings = match.currentInnings;
+    const endedMatchSnapshot = {
+      title: match.title,
+      currentInnings: finishedInnings,
+      scoreboard: { ...match.scoreboard.toObject?.() || match.scoreboard },
+    };
+    Ball.find({ matchId, innings: finishedInnings })
+      .lean()
+      .then((inningsBalls) => generateInningsSummary(endedMatchSnapshot, inningsBalls))
+      .then((summary) => {
+        broadcastToMatch(matchId, {
+          type: "innings_summary",
+          innings: finishedInnings,
+          summary,
+        });
+      })
+      .catch((err) => console.error("Innings summary error:", err.message));
+
     match.scoreboard = {
       runs: 0,
       wickets: 0,

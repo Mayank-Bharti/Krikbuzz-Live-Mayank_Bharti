@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../api/client.js";
 
 export default function MatchCentre({ token }) {
-  const [match, setMatch] = useState(null);
+  const [match, setMatch] = useState(() => {
+    try {
+      const cached = localStorage.getItem("krikbuzz_cached_match");
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
   const [balls, setBalls] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
   const [chatMessages, setChatMessages] = useState([]);
@@ -18,6 +25,10 @@ export default function MatchCentre({ token }) {
   const [wsStatus, setWsStatus] = useState("connecting");
   const [predStatus, setPredStatus] = useState("");
   const [predError, setPredError] = useState("");
+  const [inningsSummary, setInningsSummary] = useState(null);
+  const [notifEnabled, setNotifEnabled] = useState(
+    typeof Notification !== "undefined" && Notification.permission === "granted"
+  );
   const lastSeqRef = useRef(0);
 
   useEffect(() => {
@@ -62,17 +73,32 @@ export default function MatchCentre({ token }) {
               if (prev.some((b) => b.seq === msg.seq)) return prev;
               return [msg, ...prev].slice(0, 30);
             });
+            if (
+              msg.isWicket &&
+              typeof Notification !== "undefined" &&
+              Notification.permission === "granted"
+            ) {
+              new Notification("WICKET!", {
+                body: `${msg.bowler} dismissed ${msg.batter} (${msg.over}.${msg.ballInOver})`,
+              });
+            }
             if (msg.scoreboard) {
-              setMatch((prev) =>
-                prev
+              setMatch((prev) => {
+                const updated = prev
                   ? { ...prev, scoreboard: msg.scoreboard, lastSeq: msg.seq }
                   : {
                       matchId: "demo",
                       title: "IND vs AUS — Live T20",
                       currentInnings: msg.innings,
                       scoreboard: msg.scoreboard,
-                    }
-              );
+                    };
+                try {
+                  localStorage.setItem("krikbuzz_cached_match", JSON.stringify(updated));
+                } catch {
+                  // ignore storage quota errors
+                }
+                return updated;
+              });
             }
           } else if (msg.type === "commentary") {
             setBalls((prev) =>
@@ -85,6 +111,8 @@ export default function MatchCentre({ token }) {
               if (prev.some((m) => m._id === msg.message._id)) return prev;
               return [...prev, msg.message].slice(-50);
             });
+          } else if (msg.type === "innings_summary") {
+            setInningsSummary(msg);
           }
         } catch {
           // ignore malformed messages
@@ -181,6 +209,12 @@ export default function MatchCentre({ token }) {
     recognition.start();
   }
 
+  async function enableWicketAlerts() {
+    if (typeof Notification === "undefined") return;
+    const perm = await Notification.requestPermission();
+    setNotifEnabled(perm === "granted");
+  }
+
   const sb = match?.scoreboard || { runs: 0, wickets: 0, overs: "0.0", runRate: 0 };
 
   return (
@@ -191,7 +225,14 @@ export default function MatchCentre({ token }) {
           <span style={{ fontSize: "0.85rem", color: "var(--muted)", fontWeight: 600 }}>
             {match?.title || "IND vs AUS — Live T20"}
           </span>
-          <span className="badge">{wsStatus}</span>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            {!notifEnabled && typeof Notification !== "undefined" && (
+              <button type="button" className="btn-ghost" onClick={enableWicketAlerts}>
+                Wicket Alerts
+              </button>
+            )}
+            <span className="badge">{wsStatus}</span>
+          </div>
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: "12px" }}>
           <span style={{ fontSize: "2rem", fontWeight: 800 }}>
@@ -202,6 +243,18 @@ export default function MatchCentre({ token }) {
           </span>
         </div>
       </section>
+
+      {/* Innings Summary (G2) */}
+      {inningsSummary && (
+        <section className="card" aria-label="Innings Summary">
+          <h2 style={{ marginTop: 0, fontSize: "1rem", color: "var(--accent)" }}>
+            Innings {inningsSummary.innings} Summary
+          </h2>
+          <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "0.88rem" }}>
+            {inningsSummary.summary}
+          </pre>
+        </section>
+      )}
 
       {/* Ask the Match (AI Q&A + Voice Bonus) */}
       <section className="card" aria-label="Ask the Match">

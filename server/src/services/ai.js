@@ -165,8 +165,41 @@ async function answerMatchQuestion(match, balls, question) {
   return `Score is ${match.scoreboard.runs}/${match.scoreboard.wickets} in ${match.scoreboard.overs} overs (RR ${match.scoreboard.runRate}).`;
 }
 
+/**
+ * G2: Generates an AI innings summary with 3 highlights when an innings ends.
+ */
+async function generateInningsSummary(match, balls) {
+  const summaryData = {
+    title: match.title,
+    innings: match.currentInnings,
+    score: `${match.scoreboard.runs}/${match.scoreboard.wickets}`,
+    overs: match.scoreboard.overs,
+    runRate: match.scoreboard.runRate,
+    boundaries: balls.filter((b) => b.runs === 4 || b.runs === 6).length,
+    wickets: balls.filter((b) => b.isWicket).length,
+  };
+
+  try {
+    const text = await callGroq(
+      "You are a cricket analyst. Write an innings summary with exactly 3 short bullet-point highlights using ONLY the provided data.",
+      JSON.stringify(summaryData),
+      150
+    );
+    if (text) return text;
+  } catch (err) {
+    console.error("Innings summary AI error:", err.message);
+  }
+
+  return [
+    `• Final Score: ${summaryData.score} in ${summaryData.overs} overs (RR ${summaryData.runRate})`,
+    `• Boundaries hit: ${summaryData.boundaries} (4s & 6s)`,
+    `• Total wickets fallen: ${summaryData.wickets}`,
+  ].join("\n");
+}
+
 module.exports = {
   moderateChatText,
   generateBallCommentary,
   answerMatchQuestion,
+  generateInningsSummary,
 };

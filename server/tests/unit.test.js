@@ -6,7 +6,11 @@ const {
   applyBallToScoreboard,
 } = require("../src/utils/scoreboard");
 const { hashPassword, verifyPassword } = require("../src/utils/password");
-const { moderateChatText, generateBallCommentary } = require("../src/services/ai");
+const {
+  moderateChatText,
+  generateBallCommentary,
+  generateInningsSummary,
+} = require("../src/services/ai");
 
 test("Unit: formatOvers counts legal balls only", () => {
   assert.equal(formatOvers(0), "0.0");
@@ -63,4 +67,23 @@ test("Unit: generateBallCommentary produces data-driven line", async () => {
   if (prevKey) process.env.GROQ_API_KEY = prevKey;
   assert.ok(line.includes("V. Kohli"));
   assert.ok(line.includes("M. Starc"));
+});
+
+test("Unit: G2 generateInningsSummary returns 3 highlights", async () => {
+  const prevKey = process.env.GROQ_API_KEY;
+  delete process.env.GROQ_API_KEY;
+  const summary = await generateInningsSummary(
+    {
+      title: "IND vs AUS",
+      currentInnings: 1,
+      scoreboard: { runs: 150, wickets: 4, overs: "20.0", runRate: 7.5 },
+    },
+    [
+      { runs: 4, isWicket: false },
+      { runs: 6, isWicket: false },
+      { runs: 0, isWicket: true },
+    ]
+  );
+  if (prevKey) process.env.GROQ_API_KEY = prevKey;
+  assert.equal(summary.split("\n").length, 3);
 });

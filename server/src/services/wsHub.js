@@ -1,8 +1,40 @@
 const { WebSocketServer, WebSocket } = require("ws");
+const { createClient } = require("redis");
 const { Ball } = require("../models/Ball");
 
 // Map<matchId, Set<WebSocket>>
 const matchRooms = new Map();
+let pubClient = null;
+let redisReady = false;
+
+async function initRedisPubSub() {
+  const url = process.env.REDIS_URL;
+  if (!url) return;
+
+  try {
+    pubClient = createClient({ url });
+    const subClient = pubClient.duplicate();
+
+    pubClient.on("error", (err) => console.error("Redis Pub error:", err.message));
+    subClient.on("error", (err) => console.error("Redis Sub error:", err.message));
+
+    await Promise.all([pubClient.connect(), subClient.connect()]);
+    await subClient.pSubscribe("krikbuzz:match:*", (message, channel) => {
+      const matchId = channel.replace("krikbuzz:match:", "");
+      try {
+        localBroadcast(matchId, JSON.parse(message));
+      } catch {
+        // ignore malformed payload
+      }
+    });
+
+    redisReady = true;
+    console.log("Redis Pub/Sub connected for WebSocket scaling");
+  } catch (err) {
+    console.error("Redis Pub/Sub fallback to local:", err.message);
+    redisReady = false;
+  }
+}
 
 function addClientToRoom(matchId, ws) {
   if (!matchRooms.has(matchId)) {
@@ -20,7 +52,7 @@ function removeClientFromRoom(matchId, ws) {
   }
 }
 
-function broadcastToMatch(matchId, payload) {
+function localBroadcast(matchId, payload) {
   const room = matchRooms.get(matchId);
   if (!room || room.size === 0) return;
 
@@ -35,7 +67,18 @@ function broadcastToMatch(matchId, payload) {
   }
 }
 
+function broadcastToMatch(matchId, payload) {
+  if (redisReady && pubClient) {
+    pubClient
+      .publish(`krikbuzz:match:${matchId}`, JSON.stringify(payload))
+      .catch(() => localBroadcast(matchId, payload));
+    return;
+  }
+  localBroadcast(matchId, payload);
+}
+
 function attachWebSocketHub(httpServer) {
+  initRedisPubSub();
   const wss = new WebSocketServer({ noServer: true });
 
   httpServer.on("upgrade", (req, socket, head) => {
