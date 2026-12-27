@@ -61,11 +61,61 @@ npm run dev
 
 ### 3. Automated Tests
 
-With `server/` running (`npm run dev`), run:
+With `server/` running (`npm run dev`), run locally:
 
 ```bash
 cd server
 npm test
+```
+
+Run against the **live Render backend** (full REST + WebSocket suite):
+
+```powershell
+cd server
+$env:TEST_BASE_URL="https://krikbuzz-live-mayank-bharti.onrender.com"
+npm test
+```
+
+Run REST contract tests against the **live Vercel URL**:
+
+```powershell
+cd server
+$env:TEST_BASE_URL="https://krikbuzz-live-mayank-bharti.vercel.app"
+npm test
+```
+
+Quick **Browser Console** check on `https://krikbuzz-live-mayank-bharti.vercel.app` (F12 → Console):
+
+```js
+(async () => {
+  const email = `fan_${Date.now()}@test.com`;
+  await fetch("/api/auth/signup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password: "Password@123", name: "Console Fan" })
+  });
+  const login = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password: "Password@123" })
+  }).then(r => r.json());
+  const h = { "Content-Type": "application/json", Authorization: `Bearer ${login.token}` };
+
+  console.log("Login:", login.user);
+  console.log("Health:", await fetch("/api/health").then(r => r.json()));
+  console.log("Matches:", await fetch("/api/matches").then(r => r.json()));
+  console.log("Balls:", await fetch("/api/matches/demo/balls?since=0").then(r => r.json()));
+  console.log("Predict:", await fetch("/api/matches/demo/predictions", { method: "POST", headers: h, body: JSON.stringify({ innings: 1, over: 99, bucket: "6-10" }) }).then(r => r.json()));
+  console.log("Leaderboard:", await fetch("/api/matches/demo/leaderboard").then(r => r.json()));
+  console.log("Chat 201:", await fetch("/api/matches/demo/chat", { method: "POST", headers: h, body: JSON.stringify({ text: "Go team!" }) }).then(r => r.status));
+  console.log("Chat 422:", await fetch("/api/matches/demo/chat", { method: "POST", headers: h, body: JSON.stringify({ text: "you are an asshole" }) }).then(r => r.status));
+  console.log("Ask:", await fetch("/api/matches/demo/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: "What is the current score?" }) }).then(r => r.json()));
+  console.log("Simulate (fan 403):", await fetch("/api/matches/demo/simulate", { method: "POST", headers: h }).then(r => r.status));
+  console.log("PWA SW:", "serviceWorker" in navigator, "Notif:", "Notification" in window, "Voice:", !!(window.SpeechRecognition || window.webkitSpeechRecognition));
+
+  const ws = new WebSocket("wss://krikbuzz-live-mayank-bharti.onrender.com/ws?matchId=demo&since=0");
+  ws.onmessage = (e) => { const d = JSON.parse(e.data); if (d.type === "ball") { console.log("WS Ball:", d.seq); ws.close(); } };
+})();
 ```
 
 ## Test Logins
