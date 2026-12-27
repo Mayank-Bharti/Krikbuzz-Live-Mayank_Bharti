@@ -90,11 +90,16 @@ test("M3 & M4: fan blocked from /simulate (403), predictions & leaderboard work,
   });
   assert.equal(simRes.status, 403);
 
-  // Predict a future over (over 99)
+  // Predict a future over in the current innings
+  const matchesRes = await request("/api/matches");
+  const demo = matchesRes.data.matches.find((m) => m.matchId === "demo");
+  const currentInnings = demo?.currentInnings || 1;
+  const futureOver = Math.floor((demo?.scoreboard?.legalBalls || 0) / 6) + 5;
+
   const pred1 = await request("/api/matches/demo/predictions", {
     method: "POST",
     token,
-    body: { innings: 1, over: 99, bucket: "6-10" },
+    body: { innings: currentInnings, over: futureOver, bucket: "6-10" },
   });
   assert.equal(pred1.status, 201);
 
@@ -102,7 +107,7 @@ test("M3 & M4: fan blocked from /simulate (403), predictions & leaderboard work,
   const predDup = await request("/api/matches/demo/predictions", {
     method: "POST",
     token,
-    body: { innings: 1, over: 99, bucket: "11+" },
+    body: { innings: currentInnings, over: futureOver, bucket: "11+" },
   });
   assert.equal(predDup.status, 409);
 
