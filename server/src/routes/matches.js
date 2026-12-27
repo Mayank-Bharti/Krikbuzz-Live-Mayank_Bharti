@@ -33,6 +33,7 @@ router.get("/:id/balls", async (req, res) => {
       seq: { $gt: since },
     })
       .sort({ seq: 1 })
+      .limit(200)
       .lean();
 
     return res.json({ balls });
