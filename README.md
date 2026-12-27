@@ -2,6 +2,11 @@
 
 A mobile-first, real-time cricket match centre built with **MERN (MongoDB, Express, React, Node.js)**, native **WebSockets (`ws`)**, **Redis Pub/Sub**, and **Groq LLM**.
 
+## Live Links
+
+- **Frontend (Vercel):** https://krikbuzz-live-mayank-bharti.vercel.app
+- **Backend (Render):** https://krikbuzz-live-mayank-bharti.onrender.com
+
 ## Feature Status
 
 - **M1 Auth & Roles:** ✅ Argon2id + Unique Salt + Pepper, JWT Bearer auth, server-enforced `fan` and `admin` roles, dynamic Admin Management portal.
@@ -31,7 +36,7 @@ PORT=5000
 MONGO_URI=your-mongodb-connection-string
 JWT_SECRET=your-long-random-jwt-secret
 PASSWORD_PEPPER=your-long-random-pepper-secret
-CLIENT_ORIGIN=http://localhost:5173
+CLIENT_ORIGIN= https://krikbuzz-live-mayank-bharti.vercel.app/
 GROQ_API_KEY=your-groq-api-key
 REDIS_URL=your-upstash-redis-url
 ADMIN_EMAIL=admin@krikbuzz.live
